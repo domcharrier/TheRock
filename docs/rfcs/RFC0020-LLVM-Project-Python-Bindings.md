@@ -165,7 +165,6 @@ RFC0019's checks apply. In addition, the CPU checks import `rocm.bindings.clang`
 - **Branches.** Whether the binding lives on `amd-staging` only, or also on release branches.
 - **CI filters.** Whether the existing CI path filters need an exclusion, so that a change confined to `amd/bindings/python/` does not start a full compiler build.
 - **Bot pull requests.** Which GitHub App opens the regeneration pull requests in ROCm/llvm-project.
-- **Clang's Python bindings for other users.** Whether `rocm.bindings.clang` is enough, or whether the SDK should also ship Clang's Python bindings under their upstream name for users outside hip-python.
 
 ## Alternatives considered
 
@@ -175,7 +174,7 @@ RFC0019's checks apply. In addition, the CPU checks import `rocm.bindings.clang`
 
 **Upstream LLVM.** Upstream has no Python bindings for the LLVM C API, and comgr is not part of upstream.
 
-**Ship only Clang's Python bindings, in the SDK.** That would satisfy C2 for `cindex`, but leaves the comgr and LLVM C API bindings without a home. It also adds a top-level `clang` package to an SDK wheel, which collides with the PyPI package of the same name.
+**Ship Clang's Python bindings on their own, in the SDK or as a separate wheel.** That would satisfy C2 for `cindex`, but it leaves the comgr and LLVM C API bindings without a home. It also needs packaging that does not exist for the fork: the upstream `pyproject.toml` takes its version from `llvmorg-*` tags, which ROCm/llvm-project's branches do not follow, so a separate wheel needs its own project metadata, versioning and release job. In the SDK it would add a top-level `clang` package, which collides with the PyPI package of the same name. Shipping the two files inside `rocm-bindings-compiler` reuses that package's metadata, versioning and release path. A separate package can follow if users outside hip-python ask for one.
 
 **Use the PyPI `clang` or `libclang` packages.** Neither matches ROCm's LLVM, which breaks C2.
 

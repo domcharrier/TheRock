@@ -131,12 +131,13 @@ ROCM_SDK_VERSION="$(rocm-sdk version)" ROCM_SDK_TARGETS="gfx942,gfx950" \
 - No superbuild, no code generation, and no ROCm library inside a wheel. The extensions find ROCm at their first call through `rocm_sdk`, so they have no ROCm `NEEDED` entries and only `$ORIGIN`-relative RPATHs (RFC0019 P3).
 - Sibling bindings are build requirements. In a super-repository checkout the sibling directories provide the `.pxd` files; an isolated build takes them from the installed wheels.
 - Wheels are `cp312-abi3`, plus a `cp311` wheel, and require Python 3.11 or later, following RFC0019's Python version policy.
-- hip-python's `ci/therock/build_binding_wheel.py` runs one build against the installed SDK. Like Origami's `build_origami_wheel.py`, it is Python, so the same script runs on Linux and Windows.
+- hip-python's `ci/therock/build_binding_wheel.py` runs one build against the installed SDK, after `python -m pip install -r ci/therock/requirements.txt "rocm[libraries,devel]==<sdk>"`. Like Origami's `build_origami_wheel.py`, it is Python, so the same script runs on Linux and Windows, and its own dependencies are in a requirements file, as Origami's are in `build_tools/packaging/python/requirements.txt`.
+- Linux wheels are built in TheRock's manylinux image, with one venv each from `/opt/python/cp312-cp312` (the `cp312-abi3` wheel) and `/opt/python/cp311-cp311` (the `cp311` wheel). Windows runners get the same two versions from setup-python.
 - The jobs are gated by a feature flag, off by default, as RFC0019 asks.
 
 ### Wheel repair
 
-On Linux each wheel goes through `auditwheel repair --plat manylinux_2_28_x86_64 --exclude '*'`, followed by checks that it has no `.libs` directory, no shared library besides its own extension modules, and no ROCm library in any `NEEDED` entry (hip-python's `ci/therock/repair_wheel.py`). A Windows wheel keeps `win_amd64`; the script rejects it if it contains any `.dll`, `.so` or `.dylib`.
+On Linux each wheel goes through `auditwheel repair --plat manylinux_2_28_x86_64 --exclude '*'`, followed by checks that it has no `.libs` directory, no shared library besides its own extension modules, and no ROCm library in any `NEEDED` entry (hip-python's `ci/therock/repair_wheel.py`). A Windows wheel keeps `win_amd64`; the script rejects it if it contains any `.dll`, `.so` or `.dylib`, or if a `.pyd` imports a ROCm DLL. LIEF reads the linked libraries of ELF and PE modules alike.
 
 - `--exclude '*'` grafts nothing, which RFC0019 requires, while auditwheel still checks glibc and libstdc++ symbol versions.
 - TheRock wheels and hip-python's PyPI wheels get the same platform tag. `manylinux_2_28` is the floor hip-python's PyPI wheels and TheRock's JAX wheels already use.

@@ -111,6 +111,8 @@ llvm-project/
 
 The package ships `clang/bindings/python/clang/` from its own checkout as `rocm.bindings.clang`, with a small locator appended. If no path is configured, the locator finds `libclang` in the ROCm SDK wheels or in a ROCm install. The sources are copied at build time, not committed a second time, so they always match the checkout (C2).
 
+The bindings are small and pure Python. `clang/bindings/python/clang/` holds two files: `cindex.py`, 4554 lines (145.9 KB), and `__init__.py` (0.6 KB). With the locator (1.7 KB) and Clang's `LICENSE.TXT` (15.1 KB), the wheel ships 163.3 KB, or about 35 KB compressed with gzip. These are the ROCm 10.2 figures. The upstream directory also holds `tests/` (139.4 KB) and `examples/` (12.6 KB), which the wheel leaves out.
+
 Shipping under `rocm.bindings.clang`, not as a top-level `clang` package, keeps it from colliding with the `clang` package on PyPI, which would load a different LLVM.
 
 ### Keeping the binding current

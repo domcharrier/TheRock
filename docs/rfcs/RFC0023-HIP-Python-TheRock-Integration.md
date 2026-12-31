@@ -15,6 +15,7 @@ This RFC describes how the HIP Python packages move into the ROCm super-reposito
 - **Generated code is committed.** hip-python's generator writes the packages into the super-repositories with `hip-python-generate --export`. The output is committed, marked as generated, and refreshed by bot pull requests from header-watch workflows, as rocm-systems does for its Fortran bindings.
 - **Headers must work from C.** The super-repository bindings never patch a header. A module whose header does not compile as C is left out and listed, and the header gets fixed where it lives.
 - **TheRock builds each package with pip,** after the SDK wheels and against them, in dependency order. Wheels are Stable ABI from Python 3.12 with a per-minor wheel for 3.11, bundle no ROCm library, and pin the SDK they were built against.
+- **PyPI releases stop.** A binding wheel matches one ROCm version, and TheRock's indexes already separate releases, prereleases, nightly and dev builds. The old PyPI releases are yanked, which keeps exact pins working.
 - **The TheRock jobs mirror the Origami pilot** ([TheRock#10147](https://github.com/ROCm/TheRock/pull/10147)) in a separate workflow behind its own flag. This RFC lists what they share, so that merging them later into one table-driven bindings job is mechanical.
 
 ## Background
@@ -60,7 +61,7 @@ RFC0019's principles apply unchanged: canonical Python projects (P1), built on t
 ## Non-goals
 
 - Changing the generated API. The packages keep their module names and contents.
-- Ending hip-python's PyPI releases. Whether they continue is decided separately (see [Open questions](#open-questions)).
+- Deleting hip-python's past PyPI releases. They stay installable by exact version (see [PyPI](#pypi)).
 - Device code. The bindings ship none, so they need no per-architecture wheels.
 - Bindings that are written by hand. RFC0019 covers those.
 
@@ -108,7 +109,7 @@ The Cython-generated C files include the public headers, so every bound header m
   - `hipsparselt/hipsparselt.h` reaches `<climits>` in HIP's `amd_hip_bf16.h` through `<hip/hip_fp8.h>`, which rocm-systems' `develop` already fixes, and uses `alignas` without `<stdalign.h>`;
   - `hipdnn/backend/hipdnn_backend.h` includes `HipdnnBackendPluginLoadingMode.h` and `HipdnnBackendPluginUnloadingMode.h`, which declare `constexpr` variables.
 - Fixes for those headers go to their owners. Two small rocm-libraries changes cover hipSPARSELt and hipDNN; with them and both repositories' `develop` headers, every libraries module generates. Once a fix reaches the SDK, its module comes back with the next regeneration, with no change on the bindings side. The rocm-libraries check stays non-required until then.
-- hip-python's own PyPI superbuild keeps its header workarounds, as a stated exception, for as long as those releases continue.
+- hip-python's own superbuild keeps its header workarounds, as a stated exception, until its last PyPI release.
 
 ### Building in TheRock
 
@@ -152,9 +153,15 @@ Each exported package carries `build_metadata.py`, a scikit-build-core metadata 
 - **Initializer:** each native package installs `rocm/bindings/_rocm_init_<name>.py`. Before the first library load, the shared runtime runs every installed initializer, which calls `rocm_sdk.initialize_process(preload_shortnames=[...], check_version="<sdk>", fail_on_version_mismatch=True)`.
 - Without `ROCM_SDK_VERSION` the package has its plain binding version. hip-python's superbuild refuses `ROCM_SDK_VERSION`, so a PyPI version like `10.2.0.0.2.3` never gets a local label.
 
-PyPI keeps the `<ROCm version>.<binding version>` scheme for as long as hip-python publishes there: PyPI rejects local labels, and it already holds versions that a plain `0.2.3` would sort below.
+### PyPI
 
-So an install that also sees PyPI, for example through `--extra-index-url`, takes PyPI's `rocm-bindings-hip 10.0.0.0.1.2` over `0.2.3+rocm10.2.0`, without an SDK pin. TheRock's documented `--index-url` install sees only `whl-next` and is not affected. In the exported numba-hip, the binding requirements are rewritten from its PyPI floor `>=7.2.3` to `~=0.2.3`, which PyPI's versions do not meet.
+hip-python's PyPI releases stop once TheRock publishes the bindings. Each binding wheel matches one ROCm version's headers and libraries, and TheRock keeps separate indexes for releases, prereleases, nightly builds and dev builds; one PyPI project cannot serve all of them. The PyPI versions stay at `<ROCm version>.<binding version>`, the newest being `10.0.0.0.1.2`.
+
+Those versions sort above `0.2.3+rocm10.2.0`. An install that sees only a TheRock index, as TheRock documents with `--index-url`, is not affected. An install that also sees PyPI, for example through `--extra-index-url`, takes PyPI's `10.0.0.0.1.2` for an unpinned requirement, without an SDK pin; this was reproduced on 10.2.0.
+
+- **Yank the PyPI releases** of `hip-python`, `hip-python-interop`, `rocm-bindings-*` and `numba-hip` after the last one. pip skips a yanked version unless a requirement pins it with `==`, so existing pins keep working.
+- **No version epoch.** `1!0.2.3+rocm10.2.0` would also sort above PyPI's versions, but every requirement, pin and wheel file name would then carry `1!`, for good.
+- The exported numba-hip requires `~=0.2.3` instead of its PyPI floor `>=7.2.3`, which PyPI's versions do not meet.
 
 ### Validation and release
 
@@ -232,7 +239,6 @@ Agreement is needed from the hip-python maintainers; the rocm-systems and rocm-l
 - **Windows LLVM.** Should the Windows SDK ship a shared LLVM library?
 - **Release tooling.** How TheRock classifies binding wheels and floats their pins (see [Gaps](#gaps-in-therocks-release-tooling)).
 - **GitHub App.** Which App sends the compiler dispatches and opens the bot pull requests.
-- **PyPI.** Whether hip-python's PyPI releases continue next to TheRock's.
 - **Co-ownership.** How CODEOWNERS splits each package between the hip-python maintainers and the component owners.
 
 ## Alternatives considered

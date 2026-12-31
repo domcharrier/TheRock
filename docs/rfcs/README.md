@@ -34,6 +34,7 @@ benefit from further discussion.
 - [RFC0016: End-User Projects With Independent Release Lifecycle](./RFC0016-End-User-Projects-Independent-Release-Lifecycle.md)
 - [RFC0017: Fingerprint-Based CI Artifact Cache](./RFC0017-Fingerprint-Based-Artifact-Cache.md)
 - [RFC0019: Custom Python Bindings: Layering, Packaging, and Validation](./RFC0019-Custom-Python-Bindings-Layering.md)
+- [RFC0023: HIP Python Integration into TheRock](./RFC0023-HIP-Python-TheRock-Integration.md)
 
 ## Adding an RFC
 

@@ -131,7 +131,7 @@ ROCM_SDK_VERSION="$(rocm-sdk version)" ROCM_SDK_TARGETS="gfx942,gfx950" \
 - No superbuild, no code generation, and no ROCm library inside a wheel. The extensions find ROCm at their first call through `rocm_sdk`, so they have no ROCm `NEEDED` entries and only `$ORIGIN`-relative RPATHs (RFC0019 P3).
 - Sibling bindings are build requirements. In a super-repository checkout the sibling directories provide the `.pxd` files; an isolated build takes them from the installed wheels.
 - Wheels are `cp312-abi3`, plus a `cp311` wheel, and require Python 3.11 or later, following RFC0019's Python version policy.
-- hip-python's `ci/therock/build_binding_wheel.py` runs one build against the installed SDK, after `python -m pip install -r ci/therock/requirements.txt "rocm[libraries,devel]==<sdk>"`. Like Origami's `build_origami_wheel.py`, it is Python, so the same script runs on Linux and Windows, and its own dependencies are in a requirements file, as Origami's are in `build_tools/packaging/python/requirements.txt`.
+- hip-python's `ci/therock/build_binding_wheel.py` runs one build against the installed SDK, after `python -m pip install -r ci/therock/requirements.txt "rocm[libraries,devel]==<sdk>"`. Like Origami's `build_origami_wheel.py`, it is Python, so the same script runs on Linux and Windows, and its own dependencies are in a requirements file, as Origami's are in `build_tools/packaging/python/requirements.txt`. That file also pins CMake (`>=3.26,<4.5`) and Ninja (`>=1.13.2`), because the build runs without isolation and scikit-build-core takes the interpreter's own copies before whatever is on `PATH`.
 - Linux wheels are built in TheRock's manylinux image, with one venv each from `/opt/python/cp312-cp312` (the `cp312-abi3` wheel) and `/opt/python/cp311-cp311` (the `cp311` wheel). Windows runners get the same two versions from setup-python.
 - The jobs are gated by a feature flag, off by default, as RFC0019 asks.
 
@@ -211,6 +211,7 @@ From PyPI's integration, the bindings take the floating promotion policy, `rocm_
 - The bindings are generated on Linux only. Windows builds the same committed sources with the same API surface; each API's documentation says where it is supported.
 - The Windows SDK lacks several libraries (rccl, hipFile, roctx, rocprofiler-sdk, amd-smi, hipSPARSELt). Their modules still import, and their first call raises an error that names the library and the platform. No module is left out of the Windows wheels.
 - The Windows SDK has no shared LLVM library, and TheRock's wheels bundle none, so the `llvm/c` modules raise on Windows; comgr and the Clang bindings work.
+- The Windows job activates MSVC with `ilammy/msvc-dev-cmd`, as TheRock's other Windows builds do, and takes CMake and Ninja from the requirements file instead of Chocolatey. The build script selects Ninja, where scikit-build-core would default to the Visual Studio generator, and stops early when `cl.exe` is not on `PATH`.
 - The Windows job runs after `build_windows_python_packages`, with the same inputs. Windows GPU tests run where TheRock has Windows GPU runners, as for torch.
 - These builds are not verified yet.
 

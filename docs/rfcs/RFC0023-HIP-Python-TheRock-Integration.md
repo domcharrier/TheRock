@@ -154,6 +154,8 @@ Each exported package carries `build_metadata.py`, a scikit-build-core metadata 
 
 PyPI keeps the `<ROCm version>.<binding version>` scheme for as long as hip-python publishes there: PyPI rejects local labels, and it already holds versions that a plain `0.2.3` would sort below.
 
+So an install that also sees PyPI, for example through `--extra-index-url`, takes PyPI's `rocm-bindings-hip 10.0.0.0.1.2` over `0.2.3+rocm10.2.0`, without an SDK pin. TheRock's documented `--index-url` install sees only `whl-next` and is not affected. In the exported numba-hip, the binding requirements are rewritten from its PyPI floor `>=7.2.3` to `~=0.2.3`, which PyPI's versions do not meet.
+
 ### Validation and release
 
 - **CPU checks** before publication, as RFC0019 lists, including an import with `LD_LIBRARY_PATH` and `LD_PRELOAD` unset, and a fresh environment that resolves the pinned SDK.
@@ -184,7 +186,7 @@ What differs, and why:
 - **Runtime loading.** The extensions open ROCm at their first call and have no `NEEDED` entries; Origami's nanobind extension links `liborigami`.
 - **Committed generated sources** and the bot pull request flow.
 - **The compiler dispatches** from ROCm/llvm-project and TheRock (RFC0020).
-- **Platform tag.** `manylinux_2_28` through `auditwheel --exclude '*'`, where Origami ships `linux_x86_64`.
+- **Platform tag.** `manylinux_2_28` alone through `auditwheel --exclude '*' --only-plat`, where Origami ships `linux_x86_64`. Without `--only-plat`, auditwheel adds older tags such as `manylinux1`, judged from the wheel's own symbols rather than the ROCm libraries it loads.
 - **Initializer path.** Several hip-python wheels install into the shared `rocm.bindings` namespace, so one fixed `_rocm_init.py` per import package would collide; each package names its own.
 
 From PyPI's integration, the bindings take the floating promotion policy, `rocm_whl_next_ownership.yaml` and `whl-next`-only publication. They need no device wheels, because they ship no device code.
@@ -194,6 +196,7 @@ From PyPI's integration, the bindings take the floating promotion policy, `rocm_
 - `promote_packages.py` floats the SDK pin for torch packages and, with #10147, for the packages in `BINDING_IMPORT_PACKAGES`, rewriting `<import package>/_rocm_init.py`. The HIP Python initializers live at `rocm/bindings/_rocm_init_<name>.py`, so the table needs a path per package.
 - `promote_packages.py` and the upload tooling treat every wheel whose name starts with `rocm` as an SDK package. `rocm-bindings-*` needs to be recognized as a binding first.
 - `build_topology.py` needs a mapping from `bindings/python/<package>` to the binding jobs, and rocm-libraries' TheRock CI path filters need `bindings/python/**`.
+- `whl-next` mirrors dependencies such as `numpy`, but not `numba` or `llvmlite`, so numba-hip does not install from it with `--index-url` alone.
 
 ### Windows
 

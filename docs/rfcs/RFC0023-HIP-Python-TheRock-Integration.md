@@ -103,11 +103,11 @@ The Cython-generated C files include the public headers, so every bound header m
 
 - The export compiles each bound header alone with `cc -std=gnu17 -fsyntax-only -x c` and treats libclang errors as fatal.
 - A module whose header fails is left out. It is listed with its header and the compiler error in the package's committed `UNAVAILABLE_MODULES.md`, and the run fails. The bot pull request still carries the other modules.
-- On the current headers, three modules are left out of `rocm-bindings-libraries`:
-  - `hipblaslt/hipblaslt.h` includes C++ standard headers and has default member initializers;
-  - `hipsparselt/hipsparselt.h` reaches the C++-only bf16 and fp8 headers through `<hip/hip_fp8.h>`, and uses `alignas` without `<stdalign.h>`;
+- Against the ROCm 10.2 SDK, three modules are left out of `rocm-bindings-libraries`:
+  - `hipblaslt/hipblaslt.h` includes C++ standard headers; rocm-libraries' `develop` already guards them;
+  - `hipsparselt/hipsparselt.h` reaches `<climits>` in HIP's `amd_hip_bf16.h` through `<hip/hip_fp8.h>`, which rocm-systems' `develop` already fixes, and uses `alignas` without `<stdalign.h>`;
   - `hipdnn/backend/hipdnn_backend.h` includes `HipdnnBackendPluginLoadingMode.h` and `HipdnnBackendPluginUnloadingMode.h`, which declare `constexpr` variables.
-- Fixes for those headers go to their owners in rocm-libraries. Once one lands, its module comes back with the next regeneration, with no change on the bindings side. The rocm-libraries check stays non-required until then.
+- Fixes for those headers go to their owners. Two small rocm-libraries changes cover hipSPARSELt and hipDNN; with them and both repositories' `develop` headers, every libraries module generates. Once a fix reaches the SDK, its module comes back with the next regeneration, with no change on the bindings side. The rocm-libraries check stays non-required until then.
 - hip-python's own PyPI superbuild keeps its header workarounds, as a stated exception, for as long as those releases continue.
 
 ### Building in TheRock
